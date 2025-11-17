@@ -14,6 +14,10 @@ app.use("/api/faculty", require("./routes/faculty"));
 app.use("/api/attendance", require("./routes/attendance"));
 app.use("/api/reports", require("./routes/reports"));
 
+app.get("/", (req, res) => {
+  res.send("Attendance API is running. Try /api/ping");
+});
+
 // test API
 app.get("/api/ping", (req, res) => {
   res.json({ ok: true, message: "pong" });
