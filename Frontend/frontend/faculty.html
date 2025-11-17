@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Faculty – Attendance System</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      border-radius: 1rem;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+    .small-text { font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="container my-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="mb-0 text-primary">👩‍🏫 Faculty Portal</h3>
+          <a href="index.html" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+
+        <!-- SIGNUP -->
+        <div class="mb-4">
+          <h5 class="text-secondary">Signup</h5>
+          <div class="row g-2">
+            <div class="col-md-5">
+              <input id="signupEmail" class="form-control" placeholder="Faculty email">
+            </div>
+            <div class="col-md-4">
+              <input id="signupPassword" type="password" class="form-control" placeholder="Password">
+            </div>
+            <div class="col-md-3 d-grid">
+              <button class="btn btn-outline-primary" onclick="signupFaculty()">Sign up</button>
+            </div>
+          </div>
+          <div class="small-text text-muted mt-1" id="signupMsg"></div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="mb-4">
+          <h5 class="text-secondary">Login</h5>
+          <div class="row g-2">
+            <div class="col-md-5">
+              <input id="loginEmail" class="form-control" placeholder="Faculty email">
+            </div>
+            <div class="col-md-4">
+              <input id="loginPassword" type="password" class="form-control" placeholder="Password">
+            </div>
+            <div class="col-md-3 d-grid">
+              <button class="btn btn-primary" onclick="loginFaculty()">Login</button>
+            </div>
+          </div>
+          <div class="small-text text-muted mt-1" id="loginMsg"></div>
+        </div>
+
+        <!-- PROFILE -->
+        <div id="profileSection" class="mb-4 d-none">
+          <h5 class="text-secondary">Faculty Profile</h5>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input id="facName" class="form-control" placeholder="Name">
+            </div>
+            <div class="col-md-6">
+              <input id="facDob" type="date" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <input id="facQual" class="form-control" placeholder="Qualification (M.Tech / PhD)">
+            </div>
+            <div class="col-md-6">
+              <input id="facDept" class="form-control" placeholder="Dept (CSE, ECE...)">
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 border rounded bg-light">
+            <h6 class="mb-2 text-secondary">Subjects handled</h6>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <input id="facSubCode" class="form-control" placeholder="Code (CSE101)">
+              </div>
+              <div class="col-md-8">
+                <input id="facSubName" class="form-control" placeholder="Name (Python Programming)">
+              </div>
+            </div>
+            <div class="small-text text-muted mt-1">
+              Enter a subject and click "Save Profile". Next login, it will be loaded automatically and shown in the dropdown.
+            </div>
+          </div>
+
+          <div class="mt-3 d-grid">
+            <button class="btn btn-success" onclick="saveFacultyProfile()">Save Profile</button>
+          </div>
+          <div class="small-text text-muted mt-1" id="profileMsg"></div>
+        </div>
+
+        <!-- ATTENDANCE TABLE -->
+        <div id="attendanceSection" class="d-none">
+          <div class="mt-4 mb-2">
+            <h5 class="text-secondary mb-2">Mark Attendance</h5>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-7">
+                <label class="form-label small-text mb-1">Subject</label>
+                <select id="subjectSelect" class="form-select form-select-sm" onchange="onSubjectChange()">
+                  <!-- options filled from profile -->
+                </select>
+              </div>
+              <div class="col-md-5 d-grid d-md-block text-md-end">
+                <label class="form-label small-text mb-1 d-block">Actions</label>
+                <button class="btn btn-outline-info btn-sm" onclick="loadStudents()">Load Students</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive border rounded bg-light">
+            <table class="table table-sm align-middle mb-0" id="attendanceTable">
+              <thead class="table-primary">
+              <tr>
+                <th>#</th>
+                <th>Student Name</th>
+                <th>Roll No</th>
+                <th class="text-center">Present</th>
+                <th class="text-center">Absent</th>
+              </tr>
+              </thead>
+              <tbody>
+              <!-- rows injected from JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-3 d-grid">
+            <button class="btn btn-primary" onclick="submitAttendance()">Submit Attendance</button>
+          </div>
+          <div class="small-text text-muted mt-1" id="attendanceMsg"></div>
+        </div>
+
+        <!-- DEBUG (optional) -->
+        <details class="mt-3">
+          <summary class="small-text text-muted">Debug log</summary>
+          <pre id="debug" class="small-text bg-light p-2"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:4000/api";
+const LOCAL_FACULTY_KEY = "attendance_faculty_profile";
+
+let facToken = "";
+let subjectCode = "";
+let subjectName = "";
+let currentSubjects = [];
+
+// ===== helpers =====
+function setText(id, msg) {
+  document.getElementById(id).textContent = msg || "";
+}
+function logDebug(obj) {
+  document.getElementById("debug").textContent = JSON.stringify(obj, null, 2);
+}
+function saveLocalFacultyProfile(profile) {
+  try {
+    localStorage.setItem(LOCAL_FACULTY_KEY, JSON.stringify(profile));
+  } catch (e) {}
+}
+function loadLocalFacultyProfile() {
+  try {
+    const raw = localStorage.getItem(LOCAL_FACULTY_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ===== SIGNUP =====
+async function signupFaculty() {
+  const email = document.getElementById("signupEmail").value;
+  const password = document.getElementById("signupPassword").value;
+  setText("signupMsg", "Signing up...");
+  try {
+    const res = await fetch(`${API}/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, role: "faculty" })
+    });
+    const json = await res.json();
+    logDebug(json);
+    if (!res.ok) {
+      setText("signupMsg", json.error || "Signup failed");
+    } else {
+      setText("signupMsg", "Signup successful. Now login.");
+    }
+  } catch (e) {
+    setText("signupMsg", e.message);
+  }
+}
+
+// ===== LOGIN =====
+async function loginFaculty() {
+  const email = document.getElementById("loginEmail").value;
+  const password = document.getElementById("loginPassword").value;
+  setText("loginMsg", "Logging in...");
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const json = await res.json();
+    logDebug(json);
+    if (!res.ok) {
+      setText("loginMsg", json.error || "Login failed");
+      return;
+    }
+    facToken = json.token;
+    setText("loginMsg", "Login successful.");
+
+    document.getElementById("profileSection").classList.remove("d-none");
+
+    // 1) First try localStorage (instant)
+    const localProf = loadLocalFacultyProfile();
+    if (localProf) {
+      fillFacultyProfileForm(localProf);
+      setText("profileMsg", "Loaded profile from last session.");
+    }
+
+    // 2) Then try backend (to keep in sync)
+    await loadProfileFromBackend();
+  } catch (e) {
+    setText("loginMsg", e.message);
+  }
+}
+
+// ===== fill form & dropdown from profile =====
+function fillFacultyProfileForm(profile) {
+  document.getElementById("facName").value = profile.name || "";
+  document.getElementById("facDob").value = profile.dob || "";
+  document.getElementById("facQual").value = profile.qualification || "";
+  document.getElementById("facDept").value = profile.dept || "";
+
+  currentSubjects = Array.isArray(profile.subjectsHandled)
+    ? profile.subjectsHandled
+    : [];
+
+  if (currentSubjects.length > 0) {
+    subjectCode = currentSubjects[0].code || "";
+    subjectName = currentSubjects[0].name || "";
+    document.getElementById("facSubCode").value = subjectCode;
+    document.getElementById("facSubName").value = subjectName;
+    populateSubjectDropdown(currentSubjects);
+    document.getElementById("attendanceSection").classList.remove("d-none");
+  }
+}
+
+// ===== load profile from backend (if present) =====
+async function loadProfileFromBackend() {
+  try {
+    const res = await fetch(`${API}/faculty/profile`, {
+      method: "GET",
+      headers: { "Authorization": `Bearer ${facToken}` }
+    });
+
+    if (!res.ok) {
+      // probably no profile saved yet
+      if (!loadLocalFacultyProfile()) {
+        setText("profileMsg", "No saved profile yet. Fill details and click Save Profile.");
+      }
+      return;
+    }
+
+    const profile = await res.json();
+    logDebug(profile);
+    if (!profile || !profile._id) return;
+
+    fillFacultyProfileForm(profile);
+    saveLocalFacultyProfile(profile);   // keep local copy in sync
+    setText("profileMsg", "Profile loaded from server.");
+  } catch (e) {
+    // silently ignore, local data still works
+  }
+}
+
+// ===== dropdown helper =====
+function populateSubjectDropdown(list) {
+  const sel = document.getElementById("subjectSelect");
+  sel.innerHTML = "";
+  if (!list || list.length === 0) {
+    const opt = document.createElement("option");
+    opt.textContent = "No subjects saved yet";
+    opt.disabled = true;
+    opt.selected = true;
+    sel.appendChild(opt);
+    return;
+  }
+  list.forEach((s, idx) => {
+    const opt = document.createElement("option");
+    opt.value = s.code;
+    opt.textContent = `${s.code} - ${s.name}`;
+    opt.dataset.name = s.name;
+    if (idx === 0) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  const first = sel.options[sel.selectedIndex];
+  subjectCode = first.value;
+  subjectName = first.dataset.name;
+}
+
+function onSubjectChange() {
+  const sel = document.getElementById("subjectSelect");
+  const opt = sel.options[sel.selectedIndex];
+  subjectCode = opt.value;
+  subjectName = opt.dataset.name;
+}
+
+// ===== SAVE PROFILE (called once, but can update) =====
+async function saveFacultyProfile() {
+  const name = document.getElementById("facName").value;
+  const dob = document.getElementById("facDob").value;
+  const qualification = document.getElementById("facQual").value;
+  const dept = document.getElementById("facDept").value;
+  subjectCode = document.getElementById("facSubCode").value;
+  subjectName = document.getElementById("facSubName").value;
+
+  const payload = {
+    name,
+    dob,
+    qualification,
+    dept,
+    subjectsHandled: [{ code: subjectCode, name: subjectName }]
+  };
+
+  setText("profileMsg", "Saving profile...");
+  try {
+    const res = await fetch(`${API}/faculty/profile`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${facToken}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    logDebug(json);
+    if (!res.ok) {
+      setText("profileMsg", json.error || "Save failed");
+      return;
+    }
+
+    // use server result if available, otherwise local payload
+    const savedProfile = json && json._id ? json : payload;
+    saveLocalFacultyProfile(savedProfile);
+
+    currentSubjects = savedProfile.subjectsHandled || payload.subjectsHandled;
+    populateSubjectDropdown(currentSubjects);
+    document.getElementById("attendanceSection").classList.remove("d-none");
+    setText("profileMsg", "Profile saved. It will auto-load next time you login.");
+  } catch (e) {
+    setText("profileMsg", e.message);
+  }
+}
+
+// ===== LOAD STUDENTS =====
+async function loadStudents() {
+  setText("attendanceMsg", "Loading students...");
+  const tbody = document.querySelector("#attendanceTable tbody");
+  tbody.innerHTML = "";
+  if (!subjectCode) {
+    setText("attendanceMsg", "Select a subject first.");
+    return;
+  }
+  try {
+    const res = await fetch(
+      `${API}/attendance/subject/${encodeURIComponent(subjectCode)}/students`,
+      { headers: { "Authorization": `Bearer ${facToken}` } }
+    );
+    const students = await res.json();
+    logDebug(students);
+    if (!res.ok) {
+      setText("attendanceMsg", students.error || "Failed to load students");
+      return;
+    }
+    if (!Array.isArray(students) || students.length === 0) {
+      setText("attendanceMsg", "No students enrolled for this subject.");
+      return;
+    }
+    students.forEach((s, index) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${s.name}</td>
+        <td>${s.rollNo}</td>
+        <td class="text-center">
+          <input type="radio" name="status-${s._id}" value="present" checked>
+        </td>
+        <td class="text-center">
+          <input type="radio" name="status-${s._id}" value="absent">
+        </td>
+      `;
+      tr.dataset.studentId = s._id;
+      tbody.appendChild(tr);
+    });
+    setText("attendanceMsg", "Students loaded. Mark and click Submit.");
+  } catch (e) {
+    setText("attendanceMsg", e.message);
+  }
+}
+
+// ===== SUBMIT ATTENDANCE =====
+async function submitAttendance() {
+  const tbody = document.querySelector("#attendanceTable tbody");
+  const rows = Array.from(tbody.querySelectorAll("tr"));
+  if (rows.length === 0) {
+    setText("attendanceMsg", "No students to submit.");
+    return;
+  }
+  const entries = rows.map(tr => {
+    const studentId = tr.dataset.studentId;
+    const checked = tr.querySelector("input[type=radio]:checked");
+    const status = checked ? checked.value : "absent";
+    return { studentId, status };
+  });
+
+  const payload = {
+    subject: { code: subjectCode, name: subjectName, dept: "CSE" },
+    date: new Date().toISOString(),
+    entries
+  };
+
+  setText("attendanceMsg", "Submitting attendance...");
+  try {
+    const res = await fetch(`${API}/attendance/mark`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${facToken}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    logDebug(json);
+    if (!res.ok) {
+      setText("attendanceMsg", json.error || "Failed to save attendance");
+      return;
+    }
+    setText(
+      "attendanceMsg",
+      `Saved! Present: ${json.presentCount} / ${json.totalStudents}, Absent: ${json.absentCount}`
+    );
+  } catch (e) {
+    setText("attendanceMsg", e.message);
+  }
+}
+</script>
